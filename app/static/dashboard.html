@@ -3,81 +3,222 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LLMHub Monitoring</title>
+  <title>LLMHub — Monitoring Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/dashboard.css">
 </head>
 <body>
-  <div class="aurora aurora-left"></div>
-  <div class="aurora aurora-right"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
 
   <main class="layout">
-    <section class="hero">
-      <div>
-        <p class="eyebrow">LLMHub Operations</p>
+    <header class="topbar">
+      <div class="brand">
+        <div class="eyebrow">LLMHub Gateway</div>
         <h1>Monitoring Center</h1>
-        <p class="subtitle">Техническая телеметрия для команды и бизнес-KPI в одном экране.</p>
+        <p class="subtitle">Трафик, надёжность провайдеров, задержки и расходы в реальном времени.</p>
       </div>
-      <div class="controls">
-        <label for="window">Окно:</label>
-        <select id="window">
-          <option value="30">30 мин</option>
-          <option value="60" selected>1 час</option>
-          <option value="180">3 часа</option>
-          <option value="720">12 часов</option>
-          <option value="1440">24 часа</option>
+
+      <div class="toolbar">
+        <button id="toggle-live" class="btn btn-ghost is-live" type="button" title="Автообновление каждые 15 секунд">
+          <span class="pulse-dot"></span>
+          <span id="live-label">Live 15s</span>
+        </button>
+
+        <div class="select-wrap">
+          <label for="window">Окно</label>
+          <select id="window">
+            <option value="30">30 мин</option>
+            <option value="60" selected>1 час</option>
+            <option value="180">3 часа</option>
+            <option value="720">12 часов</option>
+            <option value="1440">24 часа</option>
+          </select>
+        </div>
+
+        <button id="toggle-playground" class="btn btn-secondary" type="button">
+          Тест-запрос
+        </button>
+
+        <button id="refresh" class="btn btn-primary" type="button">
+          Обновить
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Live Test Playground -->
+    <section id="playground-panel" class="panel playground hidden">
+      <div class="panel-head">
+        <div>
+          <h2>Live Test Playground</h2>
+          <p class="panel-desc">Отправьте тестовый запрос в <code>POST /v1/chat/completions</code> и сразу увидьте результат на графиках.</p>
+        </div>
+        <button id="close-playground" class="btn-icon" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+
+      <form id="playground-form" class="playground-form">
+        <select id="pg-model" aria-label="Модель">
+          <option value="auto" selected>auto (smart router)</option>
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          <option value="llama3:8b">llama3:8b (ollama)</option>
         </select>
-        <button id="refresh">Обновить</button>
+        <input
+          id="pg-prompt"
+          type="text"
+          placeholder="Введите промпт, например: Объясни кэширование в одном предложении"
+          autocomplete="off"
+          required
+        />
+        <button id="pg-send" class="btn btn-primary" type="submit">Отправить</button>
+      </form>
+
+      <div id="pg-result" class="pg-result hidden">
+        <div class="pg-meta">
+          <span id="pg-res-model" class="badge badge-neutral"></span>
+          <span id="pg-res-latency" class="mono muted"></span>
+          <span id="pg-res-tokens" class="mono muted"></span>
+        </div>
+        <pre id="pg-res-text" class="pg-output"></pre>
       </div>
     </section>
 
-    <section class="cards" id="kpi-cards">
-      <article class="card"><h3>Total Requests</h3><p id="kpi-total">-</p></article>
-      <article class="card"><h3>Success Rate</h3><p id="kpi-success">-</p></article>
-      <article class="card"><h3>P95 Latency</h3><p id="kpi-p95">-</p></article>
-      <article class="card"><h3>Cache Hit Rate</h3><p id="kpi-cache">-</p></article>
-      <article class="card"><h3>Fallback Rate</h3><p id="kpi-fallback">-</p></article>
-      <article class="card"><h3>Window Cost</h3><p id="kpi-cost">-</p></article>
+    <!-- KPI Cards -->
+    <section class="kpis" id="kpi-cards">
+      <article class="kpi-card">
+        <span class="kpi-label">Total Requests</span>
+        <strong class="kpi-value mono" id="kpi-total">—</strong>
+        <span class="kpi-hint" id="kpi-total-hint">за выбранное окно</span>
+      </article>
+      <article class="kpi-card" id="card-success">
+        <span class="kpi-label">Success Rate</span>
+        <strong class="kpi-value mono" id="kpi-success">—</strong>
+        <span class="kpi-hint">доля успешных</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">P95 Latency</span>
+        <strong class="kpi-value mono" id="kpi-p95">—</strong>
+        <span class="kpi-hint">95-й перцентиль</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Cache Hit Rate</span>
+        <strong class="kpi-value mono" id="kpi-cache">—</strong>
+        <span class="kpi-hint">ответы из кэша</span>
+      </article>
+      <article class="kpi-card" id="card-fallback">
+        <span class="kpi-label">Fallback Rate</span>
+        <strong class="kpi-value mono" id="kpi-fallback">—</strong>
+        <span class="kpi-hint">переключения</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Window Cost</span>
+        <strong class="kpi-value mono" id="kpi-cost">—</strong>
+        <span class="kpi-hint">расходы за окно</span>
+      </article>
     </section>
 
+    <!-- Traffic & Reliability SVG Chart -->
     <section class="panel chart-panel">
       <div class="panel-head">
-        <h2>Traffic & Reliability</h2>
-        <p id="updated-at">Обновляется...</p>
+        <div>
+          <h2>Traffic &amp; Reliability</h2>
+          <p class="panel-desc" id="updated-at">Загрузка телеметрии...</p>
+        </div>
+        <div class="chart-controls">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="toggle-latency" checked>
+            <span>P95 Latency</span>
+          </label>
+          <div class="legend">
+            <span><i class="dot dot-req"></i>Requests</span>
+            <span><i class="dot dot-err"></i>Errors</span>
+            <span id="legend-lat"><i class="dot dot-lat"></i>P95 ms</span>
+          </div>
+        </div>
       </div>
-      <div id="bars" class="bars"></div>
-      <div class="legend">
-        <span><i class="dot requests"></i> Requests</span>
-        <span><i class="dot errors"></i> Errors</span>
+
+      <div class="chart-stage" id="chart-stage">
+        <div id="chart-empty" class="empty-state hidden">Недостаточно данных для графика за выбранное окно</div>
+        <svg id="traffic-svg" class="traffic-svg" viewBox="0 0 960 240" preserveAspectRatio="none"></svg>
+        <div id="chart-tooltip" class="chart-tooltip hidden"></div>
       </div>
     </section>
 
-    <section class="grid">
+    <!-- Providers + Recent Failures -->
+    <section class="grid-two">
       <section class="panel">
-        <h2>Providers</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Provider</th>
-              <th>Requests</th>
-              <th>Errors</th>
-              <th>Avg Latency</th>
-              <th>Cost</th>
-            </tr>
-          </thead>
-          <tbody id="providers-table">
-            <tr><td colspan="5">Загрузка...</td></tr>
-          </tbody>
-        </table>
+        <div class="panel-head">
+          <h2>Providers</h2>
+          <span class="badge badge-neutral mono" id="providers-count">0</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th class="num">Requests</th>
+                <th class="num">Errors</th>
+                <th>Error Rate</th>
+                <th class="num">Avg Latency</th>
+                <th class="num">Cost</th>
+              </tr>
+            </thead>
+            <tbody id="providers-table">
+              <tr><td colspan="6" class="empty-cell">Загрузка...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="panel">
-        <h2>Recent Failures</h2>
+        <div class="panel-head">
+          <h2>Recent Failures</h2>
+          <span class="badge badge-danger mono" id="failures-count">0</span>
+        </div>
         <ul id="failures-list" class="failures">
-          <li>Загрузка...</li>
+          <li class="empty-cell">Загрузка...</li>
         </ul>
       </section>
     </section>
+
+    <!-- Recent Requests Log -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="head-left">
+          <h2>Recent Requests</h2>
+          <span class="badge badge-neutral mono" id="requests-count">0</span>
+        </div>
+        <div class="filter-group" id="request-filters">
+          <button type="button" class="filter-btn active" data-filter="all">Все</button>
+          <button type="button" class="filter-btn" data-filter="ok">Успешные</button>
+          <button type="button" class="filter-btn" data-filter="error">Ошибки</button>
+          <button type="button" class="filter-btn" data-filter="cached">Кэш</button>
+          <button type="button" class="filter-btn" data-filter="fallback">Fallback</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Время</th>
+              <th>Provider / Model</th>
+              <th>Статус</th>
+              <th class="num">Токены</th>
+              <th class="num">Latency</th>
+              <th class="num">Cost</th>
+            </tr>
+          </thead>
+          <tbody id="requests-table">
+            <tr><td colspan="6" class="empty-cell">Загрузка...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
   <script src="/static/dashboard.js"></script>
 </body>
 </html>

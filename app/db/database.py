@@ -366,3 +366,37 @@ async def get_recent_failures(limit: int = 25) -> list[dict[str, Any]]:
         }
         for row in rows
     ]
+
+
+async def get_recent_requests(limit: int = 30) -> list[dict[str, Any]]:
+    limit = max(1, min(limit, 200))
+    async with _get_pool().acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT timestamp, request_id, provider, model, status, error,
+                   latency_ms, cached, fallback_used,
+                   prompt_tokens, completion_tokens, cost_usd
+            FROM request_logs
+            ORDER BY timestamp DESC
+            LIMIT $1
+            """,
+            limit,
+        )
+
+    return [
+        {
+            "timestamp": row["timestamp"].isoformat(),
+            "request_id": row["request_id"],
+            "provider": row["provider"],
+            "model": row["model"],
+            "status": row["status"],
+            "error": row["error"] or "",
+            "latency_ms": int(row["latency_ms"] or 0),
+            "cached": bool(row["cached"]),
+            "fallback_used": bool(row["fallback_used"]),
+            "prompt_tokens": int(row["prompt_tokens"] or 0),
+            "completion_tokens": int(row["completion_tokens"] or 0),
+            "cost_usd": float(row["cost_usd"] or 0.0),
+        }
+        for row in rows
+    ]

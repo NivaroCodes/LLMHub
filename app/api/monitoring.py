@@ -7,6 +7,7 @@ from app.db.database import (
     get_monitoring_overview,
     get_monitoring_timeseries,
     get_recent_failures,
+    get_recent_requests,
 )
 
 router = APIRouter(prefix="/monitoring", tags=["monitoring"])
@@ -46,6 +47,15 @@ async def monitoring_timeseries(
 async def monitoring_failures(limit: int = Query(25, ge=1, le=200)):
     try:
         rows = await get_recent_failures(limit=limit)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Database is not initialized") from exc
+    return {"count": len(rows), "items": rows}
+
+
+@router.get("/requests")
+async def monitoring_requests(limit: int = Query(30, ge=1, le=200)):
+    try:
+        rows = await get_recent_requests(limit=limit)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="Database is not initialized") from exc
     return {"count": len(rows), "items": rows}
