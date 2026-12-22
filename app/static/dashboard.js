@@ -89,7 +89,7 @@ function setProviders(rows) {
       const errRate = reqs > 0 ? errs / reqs : 0;
       const errPct = (errRate * 100).toFixed(1);
       const fillColor =
-        errRate === 0 ? "#22d3ae" : errRate < 0.25 ? "#f5b942" : "#ff6452";
+        errRate === 0 ? "#10b981" : errRate < 0.25 ? "#f59e0b" : "#ef4444";
 
       return `
         <tr>
@@ -193,8 +193,8 @@ function renderChart(points) {
   empty.classList.add("hidden");
 
   const W = 960;
-  const H = 240;
-  const pad = { top: 18, right: 56, bottom: 32, left: 42 };
+  const H = 230;
+  const pad = { top: 16, right: 54, bottom: 30, left: 40 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -202,32 +202,21 @@ function renderChart(points) {
   const maxLat = Math.max(...points.map((p) => Number(p.p95_latency_ms || 0)), 1);
 
   const step = plotW / Math.max(points.length, 1);
-  const barW = Math.min(34, Math.max(8, step * 0.42));
+  const barW = Math.min(28, Math.max(6, step * 0.36));
 
-  let html = `
-    <defs>
-      <linearGradient id="reqGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#3ce8c6"/>
-        <stop offset="100%" stop-color="#149f86"/>
-      </linearGradient>
-      <linearGradient id="errGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#ff8c7a"/>
-        <stop offset="100%" stop-color="#e54d3c"/>
-      </linearGradient>
-    </defs>
-  `;
+  let html = "";
 
-  // Horizontal gridlines & Y labels (left = requests, right = latency)
+  // Horizontal gridlines & Y labels
   const ticks = 4;
   for (let i = 0; i <= ticks; i++) {
     const ratio = i / ticks;
     const y = pad.top + plotH - ratio * plotH;
     const reqVal = Math.round(maxReq * ratio);
-    html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="rgba(255,255,255,0.07)" stroke-dasharray="${i === 0 ? "0" : "3 4"}" />`;
-    html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#8b9eb0" font-size="11" font-family="JetBrains Mono, monospace">${reqVal}</text>`;
+    html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${i === 0 ? "#27272a" : "#1c1c20"}" />`;
+    html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#71717a" font-size="11" font-family="JetBrains Mono, monospace">${reqVal}</text>`;
     if (state.showLatency) {
       const latVal = Math.round(maxLat * ratio);
-      html += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="#60a5fa" opacity="0.85" font-size="10" font-family="JetBrains Mono, monospace">${latVal}ms</text>`;
+      html += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="#38bdf8" opacity="0.8" font-size="10" font-family="JetBrains Mono, monospace">${latVal}ms</text>`;
     }
   }
 
@@ -251,17 +240,17 @@ function renderChart(points) {
     const okY = errY - okH;
 
     if (ok > 0) {
-      html += `<rect x="${x}" y="${okY}" width="${barW}" height="${Math.max(2, okH)}" rx="4" fill="url(#reqGrad)" />`;
+      html += `<rect x="${x}" y="${okY}" width="${barW}" height="${Math.max(2, okH)}" rx="3" fill="#10b981" />`;
     }
     if (err > 0) {
-      html += `<rect x="${x}" y="${errY}" width="${barW}" height="${Math.max(3, errH)}" rx="4" fill="url(#errGrad)" />`;
+      html += `<rect x="${x}" y="${errY}" width="${barW}" height="${Math.max(3, errH)}" rx="3" fill="#ef4444" />`;
     }
 
     const latY = pad.top + plotH - (lat / maxLat) * plotH;
     latCoords.push({ x: cx, y: latY });
 
     if (idx % labelEvery === 0 || idx === points.length - 1) {
-      html += `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#8b9eb0" font-size="11" font-family="JetBrains Mono, monospace">${shortTime(p.bucket_start)}</text>`;
+      html += `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#71717a" font-size="11" font-family="JetBrains Mono, monospace">${shortTime(p.bucket_start)}</text>`;
     }
   });
 
@@ -269,10 +258,10 @@ function renderChart(points) {
   if (state.showLatency && latCoords.length > 0) {
     if (latCoords.length > 1) {
       const poly = latCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-      html += `<polyline points="${poly}" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />`;
+      html += `<polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />`;
     }
     latCoords.forEach((c) => {
-      html += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#070d14" stroke="#60a5fa" stroke-width="2" />`;
+      html += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="#09090b" stroke="#38bdf8" stroke-width="1.75" />`;
     });
   }
 
@@ -298,9 +287,9 @@ function showTooltip(evt, idx) {
   tooltip.innerHTML = `
     <div class="tt-time mono">${fullTime(p.bucket_start)}</div>
     <div class="tt-row"><span>Requests</span><strong class="mono">${p.requests}</strong></div>
-    <div class="tt-row"><span>Errors</span><strong class="mono" style="color:${p.errors ? "#ff6452" : "#22d3ae"}">${p.errors}</strong></div>
+    <div class="tt-row"><span>Errors</span><strong class="mono" style="color:${p.errors ? "#ef4444" : "#10b981"}">${p.errors}</strong></div>
     <div class="tt-row"><span>Avg Latency</span><strong class="mono">${latency(p.avg_latency_ms)}</strong></div>
-    <div class="tt-row"><span>P95 Latency</span><strong class="mono" style="color:#60a5fa">${latency(p.p95_latency_ms)}</strong></div>
+    <div class="tt-row"><span>P95 Latency</span><strong class="mono" style="color:#38bdf8">${latency(p.p95_latency_ms)}</strong></div>
   `;
   tooltip.classList.remove("hidden");
   positionTooltip(evt);
@@ -380,7 +369,7 @@ el("toggle-live").addEventListener("click", () => {
   state.live = !state.live;
   const btn = el("toggle-live");
   btn.classList.toggle("is-live", state.live);
-  el("live-label").textContent = state.live ? "Live 15s" : "Пауза";
+  el("live-label").textContent = state.live ? "Live" : "Paused";
   if (state.live) {
     safeLoad();
     startPolling();
@@ -477,6 +466,26 @@ el("playground-form").addEventListener("submit", async (evt) => {
   }
 });
 
+async function loadModels() {
+  try {
+    const res = await fetch("/v1/models");
+    if (!res.ok) return;
+    const payload = await res.json();
+    const models = Array.isArray(payload.data) ? payload.data : [];
+    const select = el("pg-model");
+    const opts = ['<option value="auto" selected>auto</option>'];
+    models.forEach((m) => {
+      if (!m || !m.id) return;
+      const owner = m.owned_by ? ` (${escapeHtml(m.owned_by)})` : "";
+      opts.push(`<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}${owner}</option>`);
+    });
+    select.innerHTML = opts.join("");
+  } catch {
+    // keep default "auto"
+  }
+}
+
 // Initial load
+loadModels();
 safeLoad();
 startPolling();
