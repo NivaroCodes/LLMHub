@@ -25,14 +25,20 @@
           <span id="live-label">Live</span>
         </button>
 
-        <div class="select-wrap">
-          <select id="window" aria-label="Временное окно">
-            <option value="30">30m</option>
-            <option value="60" selected>1h</option>
-            <option value="180">3h</option>
-            <option value="720">12h</option>
-            <option value="1440">24h</option>
-          </select>
+        <div class="dropdown" id="window-dropdown">
+          <button id="window-trigger" class="btn btn-secondary dropdown-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span id="window-label" class="mono">1h</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div id="window-menu" class="dropdown-menu hidden" role="listbox">
+            <button type="button" class="dropdown-item" data-value="30" data-short="30m"><span>30 минут</span><span class="mono muted">30m</span></button>
+            <button type="button" class="dropdown-item active" data-value="60" data-short="1h"><span>1 час</span><span class="mono muted">1h</span></button>
+            <button type="button" class="dropdown-item" data-value="180" data-short="3h"><span>3 часа</span><span class="mono muted">3h</span></button>
+            <button type="button" class="dropdown-item" data-value="720" data-short="12h"><span>12 часов</span><span class="mono muted">12h</span></button>
+            <button type="button" class="dropdown-item" data-value="1440" data-short="24h"><span>24 часа</span><span class="mono muted">24h</span></button>
+          </div>
         </div>
 
         <button id="toggle-playground" class="btn btn-secondary" type="button">

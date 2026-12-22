@@ -134,34 +134,81 @@ body {
   gap: 8px;
 }
 
-.select-wrap {
-  display: inline-flex;
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  height: 34px;
-  padding: 0 10px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+/* Custom Time Window Dropdown */
+.dropdown {
+  position: relative;
 }
 
-.select-wrap:hover {
-  border-color: var(--border-strong);
+.dropdown-trigger {
+  min-width: 72px;
+  justify-content: space-between;
+  padding: 0 10px 0 12px;
+  gap: 8px;
+}
+
+.dropdown-trigger .chevron {
+  color: var(--muted);
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.dropdown.open .dropdown-trigger {
+  border-color: var(--brand-border);
   background: var(--surface-2);
 }
 
-.select-wrap select {
-  background: transparent;
-  border: none;
+.dropdown.open .dropdown-trigger .chevron {
+  transform: rotate(180deg);
   color: var(--text);
-  font: inherit;
-  font-size: 0.83rem;
-  font-weight: 500;
-  outline: none;
-  cursor: pointer;
 }
 
-.select-wrap select option,
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 170px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.dropdown-item.active {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+
+.dropdown-item.active .muted {
+  color: #a5b4fc;
+}
+
 .playground-form select option {
   background: var(--surface-2);
   color: var(--text);

@@ -3,6 +3,7 @@ const el = (id) => document.getElementById(id);
 const state = {
   live: true,
   timerId: null,
+  windowMinutes: 60,
   showLatency: true,
   filter: "all",
   seriesPoints: [],
@@ -319,7 +320,7 @@ function positionTooltip(evt) {
 }
 
 async function loadDashboard() {
-  const windowMinutes = Number(el("window").value || 60);
+  const windowMinutes = state.windowMinutes;
   const bucketMinutes = windowMinutes <= 60 ? 2 : windowMinutes <= 180 ? 5 : 10;
 
   const [overviewRes, seriesRes, failuresRes, requestsRes] = await Promise.all([
@@ -373,7 +374,45 @@ function stopPolling() {
 
 // Toolbar events
 el("refresh").addEventListener("click", safeLoad);
-el("window").addEventListener("change", safeLoad);
+
+// Custom time-window dropdown
+const windowDropdown = el("window-dropdown");
+const windowTrigger = el("window-trigger");
+const windowMenu = el("window-menu");
+
+function closeWindowMenu() {
+  windowDropdown.classList.remove("open");
+  windowMenu.classList.add("hidden");
+  windowTrigger.setAttribute("aria-expanded", "false");
+}
+
+windowTrigger.addEventListener("click", (evt) => {
+  evt.stopPropagation();
+  const isOpen = !windowMenu.classList.contains("hidden");
+  if (isOpen) {
+    closeWindowMenu();
+  } else {
+    windowDropdown.classList.add("open");
+    windowMenu.classList.remove("hidden");
+    windowTrigger.setAttribute("aria-expanded", "true");
+  }
+});
+
+windowMenu.addEventListener("click", (evt) => {
+  const item = evt.target.closest(".dropdown-item");
+  if (!item) return;
+  state.windowMinutes = Number(item.dataset.value || 60);
+  el("window-label").textContent = item.dataset.short || "1h";
+  windowMenu.querySelectorAll(".dropdown-item").forEach((b) => b.classList.toggle("active", b === item));
+  closeWindowMenu();
+  safeLoad();
+});
+
+document.addEventListener("click", (evt) => {
+  if (!windowDropdown.contains(evt.target)) {
+    closeWindowMenu();
+  }
+});
 
 el("toggle-live").addEventListener("click", () => {
   state.live = !state.live;
