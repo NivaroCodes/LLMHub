@@ -27,8 +27,13 @@ if (-not (Test-DockerReady)) {
 Write-Host "Поднимаю контейнеры (Postgres, Redis, Prometheus)..." -ForegroundColor Cyan
 docker compose up -d --wait
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Не удалось поднять docker compose"
-    exit 1
+    Write-Host "Обнаружены устаревшие контейнеры/сеть, пересоздаю стек..." -ForegroundColor Yellow
+    docker compose down
+    docker compose up -d --wait
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Не удалось поднять docker compose"
+        exit 1
+    }
 }
 
 # 3. Запускаем FastAPI-сервер
