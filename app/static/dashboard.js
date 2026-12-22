@@ -4,6 +4,7 @@ const state = {
   live: true,
   timerId: null,
   windowMinutes: 60,
+  selectedModel: "auto",
   showLatency: true,
   filter: "all",
   seriesPoints: [],
@@ -408,9 +409,45 @@ windowMenu.addEventListener("click", (evt) => {
   safeLoad();
 });
 
+// Custom model dropdown (Playground)
+const modelDropdown = el("model-dropdown");
+const modelTrigger = el("model-trigger");
+const modelMenu = el("model-menu");
+
+function closeModelMenu() {
+  modelDropdown.classList.remove("open");
+  modelMenu.classList.add("hidden");
+  modelTrigger.setAttribute("aria-expanded", "false");
+}
+
+modelTrigger.addEventListener("click", (evt) => {
+  evt.stopPropagation();
+  const isOpen = !modelMenu.classList.contains("hidden");
+  closeWindowMenu();
+  if (isOpen) {
+    closeModelMenu();
+  } else {
+    modelDropdown.classList.add("open");
+    modelMenu.classList.remove("hidden");
+    modelTrigger.setAttribute("aria-expanded", "true");
+  }
+});
+
+modelMenu.addEventListener("click", (evt) => {
+  const item = evt.target.closest(".dropdown-item");
+  if (!item) return;
+  state.selectedModel = item.dataset.value || "auto";
+  el("model-label").textContent = state.selectedModel;
+  modelMenu.querySelectorAll(".dropdown-item").forEach((b) => b.classList.toggle("active", b === item));
+  closeModelMenu();
+});
+
 document.addEventListener("click", (evt) => {
   if (!windowDropdown.contains(evt.target)) {
     closeWindowMenu();
+  }
+  if (!modelDropdown.contains(evt.target)) {
+    closeModelMenu();
   }
 });
 
@@ -460,7 +497,7 @@ el("close-playground").addEventListener("click", () => {
 el("playground-form").addEventListener("submit", async (evt) => {
   evt.preventDefault();
   const prompt = el("pg-prompt").value.trim();
-  const model = el("pg-model").value;
+  const model = state.selectedModel || "auto";
   if (!prompt) return;
 
   const sendBtn = el("pg-send");
@@ -521,14 +558,18 @@ async function loadModels() {
     if (!res.ok) return;
     const payload = await res.json();
     const models = Array.isArray(payload.data) ? payload.data : [];
-    const select = el("pg-model");
-    const opts = ['<option value="auto" selected>auto</option>'];
+    const opts = [
+      `<button type="button" class="dropdown-item ${state.selectedModel === "auto" ? "active" : ""}" data-value="auto"><span>auto</span><span class="mono muted">router</span></button>`,
+    ];
     models.forEach((m) => {
       if (!m || !m.id) return;
-      const owner = m.owned_by ? ` (${escapeHtml(m.owned_by)})` : "";
-      opts.push(`<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}${owner}</option>`);
+      const owner = m.owned_by ? escapeHtml(m.owned_by) : "";
+      const active = state.selectedModel === m.id ? "active" : "";
+      opts.push(
+        `<button type="button" class="dropdown-item ${active}" data-value="${escapeHtml(m.id)}"><span class="mono">${escapeHtml(m.id)}</span><span class="mono muted">${owner}</span></button>`
+      );
     });
-    select.innerHTML = opts.join("");
+    modelMenu.innerHTML = opts.join("");
   } catch {
     // keep default "auto"
   }

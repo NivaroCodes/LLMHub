@@ -64,9 +64,17 @@
       </div>
 
       <form id="playground-form" class="playground-form">
-        <select id="pg-model" aria-label="Модель">
-          <option value="auto" selected>auto</option>
-        </select>
+        <div class="dropdown" id="model-dropdown">
+          <button id="model-trigger" class="btn btn-secondary dropdown-trigger model-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span id="model-label" class="mono">auto</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div id="model-menu" class="dropdown-menu dropdown-menu-left hidden" role="listbox">
+            <button type="button" class="dropdown-item active" data-value="auto"><span>auto</span><span class="mono muted">router</span></button>
+          </div>
+        </div>
         <input
           id="pg-prompt"
           type="text"
@@ -74,7 +82,7 @@
           autocomplete="off"
           required
         />
-        <button id="pg-send" class="btn btn-primary" type="submit">Send</button>
+        <button id="pg-send" class="btn btn-primary" type="submit">Отправить</button>
       </form>
 
       <div id="pg-result" class="pg-result hidden">

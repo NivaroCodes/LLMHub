@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import os
 import time
 import uuid
 from typing import List
@@ -80,19 +81,29 @@ async def create_chat_completion(payload: OpenAIChatCompletionRequest, request: 
 
 @router.get("/models")
 async def list_models():
-    """List available models (OpenAI-compatible)"""
-    models = [
-        {"id": "gpt-4o", "object": "model", "owned_by": "openai"},
-        {"id": "gpt-4o-mini", "object": "model", "owned_by": "openai"},
-        {"id": "gpt-4-turbo", "object": "model", "owned_by": "openai"},
-        {"id": "gemini-2.0-flash", "object": "model", "owned_by": "google"},
-        {"id": "gemini-1.5-flash", "object": "model", "owned_by": "google"},
-        {"id": "llama3:8b", "object": "model", "owned_by": "ollama"},
-        {"id": "llama3:70b", "object": "model", "owned_by": "ollama"},
-        {"id": "mistral:7b", "object": "model", "owned_by": "ollama"},
+    """List available models (OpenAI-compatible), including configured .env defaults."""
+    configured_gemini = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    configured_openai = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    configured_ollama = os.getenv("OLLAMA_MODEL", "llama3:8b")
+
+    candidates = [
+        (configured_gemini, "google"),
+        ("gemini-2.5-flash", "google"),
+        (configured_openai, "openai"),
+        ("gpt-4o", "openai"),
+        ("gpt-4o-mini", "openai"),
+        (configured_ollama, "ollama"),
+        ("ministral-3:3b", "ollama"),
+        ("llama3:8b", "ollama"),
     ]
-    
+    seen = set()
+    models = []
+    for model_id, owner in candidates:
+        if model_id and model_id not in seen:
+            seen.add(model_id)
+            models.append({"id": model_id, "object": "model", "owned_by": owner})
+
     return {
         "object": "list",
-        "data": models
+        "data": models,
     }
