@@ -10,12 +10,18 @@ async def init_redis() -> redis.Redis:
     global _redis_client
 
     redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-    _redis_client = redis.from_url(
+    client = redis.from_url(
         redis_url,
         encoding="utf-8",
         decode_responses=True,
     )
-    await _redis_client.ping()
+    try:
+        await client.ping()
+    except Exception:
+        await client.aclose()
+        _redis_client = None
+        raise
+    _redis_client = client
     return _redis_client
 
 

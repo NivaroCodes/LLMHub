@@ -16,29 +16,32 @@ def llm_service():
 
 @pytest.mark.asyncio
 async def test_system_degradation_logic(llm_service):
+    import time
     mock_redis = AsyncMock()
     mock_redis.incrby.return_value = 1
+    future = str(time.time() + 100)
     
     with patch.object(llm_service, '_get_redis_safe', return_value=mock_redis):
-        # 1. Healthy
-        mock_redis.mget.return_value = [None] * 13
+        # 1. Healthy (17 keys: 1 cooldown + 4x4 provider keys)
+        mock_redis.mget.return_value = [None] * 17
         status = await llm_service._get_system_state()
         assert status["state"] == "healthy"
         assert status["active_count"] == 4
 
-        # 2. Degraded (2 failures: openai=index 1, gemini=index 4)
-        vals = [None] * 13
-        vals[1] = "1" 
-        vals[4] = "1"
+        # 2. Degraded (2 bans: openai=index 1, gemini=index 5)
+        vals = [None] * 17
+        vals[1] = future
+        vals[5] = future
         mock_redis.mget.return_value = vals
         
         status = await llm_service._get_system_state()
         assert status["state"] == "degraded"
         assert status["active_count"] == 2
 
-        # 3. Critical (All 4 failed: 1, 4, 7, 10)
-        vals = [None] * 13
-        for i in [1, 4, 7, 10]: vals[i] = "1"
+        # 3. Critical (All 4 banned: 1, 5, 9, 13)
+        vals = [None] * 17
+        for i in [1, 5, 9, 13]:
+            vals[i] = future
         mock_redis.mget.return_value = vals
         
         status = await llm_service._get_system_state()
@@ -54,7 +57,7 @@ async def test_cooldown_locking(llm_service):
     import time
     mock_redis = AsyncMock()
     now = time.time()
-    vals = [None] * 13
+    vals = [None] * 17
     vals[0] = str(now + 100) # cooldown_until
     mock_redis.mget.return_value = vals
     mock_redis.incrby.return_value = 1

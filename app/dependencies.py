@@ -9,7 +9,9 @@ async def rate_limiter(request: Request) -> dict:
     from app.metrics import REDIS_LATENCY, REQUEST_BLOCKED_BY_RATE_LIMIT
     import time
     
-    redis_client = request.app.state.redis
+    redis_client = getattr(request.app.state, "redis", None)
+    if redis_client is None:
+        return {"ip_count": 0, "global_count": 0}
     client_host = request.client.host if request.client else "unknown"
     ip_key = f"rate_limit:ip:{client_host}"
     global_key = "rate_limit:global"
