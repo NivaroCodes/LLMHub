@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.clients.redis_client import close_redis, init_redis
@@ -75,6 +75,17 @@ async def debug():
 
 
 app.add_middleware(MonitoringMiddleware)
+
+
+@app.middleware("http")
+async def ensure_json_utf8_charset(request: Request, call_next):
+    response = await call_next(request)
+    content_type = response.headers.get("content-type", "")
+    if content_type.startswith("application/json") and "charset=" not in content_type.lower():
+        response.headers["content-type"] = "application/json; charset=utf-8"
+    return response
+
+
 app.include_router(chat)
 app.include_router(openai_compatible)
 app.include_router(monitoring)
