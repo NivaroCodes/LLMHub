@@ -82,12 +82,13 @@ async def create_chat_completion(payload: OpenAIChatCompletionRequest, request: 
 @router.get("/models")
 async def list_models():
     """List available models (OpenAI-compatible), including configured .env defaults."""
-    configured_gemini = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    configured_gemini = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     configured_openai = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     configured_ollama = os.getenv("OLLAMA_MODEL", "llama3:8b")
 
     candidates = [
         (configured_gemini, "google"),
+        ("gemini-3.6-flash", "google"),
         ("gemini-2.5-flash", "google"),
         (configured_openai, "openai"),
         ("gpt-4o", "openai"),
