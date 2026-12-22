@@ -1,9 +1,15 @@
 ﻿# Автоматический запуск LLMHub вместе с PostgreSQL, Redis и Prometheus
-$ErrorActionPreference = "Stop"
+function Test-DockerReady {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    docker info 2>$null | Out-Null
+    $ok = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prev
+    return $ok
+}
 
 # 1. Проверяем, запущен ли Docker Daemon; если нет — стартуем Docker Desktop
-docker info *> $null
-if ($LASTEXITCODE -ne 0) {
+if (-not (Test-DockerReady)) {
     Write-Host "Docker не запущен. Запускаю Docker Desktop..." -ForegroundColor Yellow
     $dockerExe = "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
     if (-not (Test-Path $dockerExe)) {
@@ -12,10 +18,9 @@ if ($LASTEXITCODE -ne 0) {
     }
     Start-Process $dockerExe
     Write-Host "Ожидаю готовности Docker..." -ForegroundColor Yellow
-    do {
+    while (-not (Test-DockerReady)) {
         Start-Sleep -Seconds 3
-        docker info *> $null
-    } while ($LASTEXITCODE -ne 0)
+    }
 }
 
 # 2. Поднимаем Postgres, Redis, Prometheus и ждём healthcheck
@@ -28,4 +33,4 @@ if ($LASTEXITCODE -ne 0) {
 
 # 3. Запускаем FastAPI-сервер
 Write-Host "Запускаю LLMHub на http://127.0.0.1:8000 ..." -ForegroundColor Green
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
