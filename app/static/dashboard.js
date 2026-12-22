@@ -89,7 +89,7 @@ function setProviders(rows) {
       const errRate = reqs > 0 ? errs / reqs : 0;
       const errPct = (errRate * 100).toFixed(1);
       const fillColor =
-        errRate === 0 ? "#10b981" : errRate < 0.25 ? "#f59e0b" : "#ef4444";
+        errRate === 0 ? "#10b981" : errRate < 0.25 ? "#f59e0b" : "#f43f5e";
 
       return `
         <tr>
@@ -193,8 +193,8 @@ function renderChart(points) {
   empty.classList.add("hidden");
 
   const W = 960;
-  const H = 230;
-  const pad = { top: 16, right: 54, bottom: 30, left: 40 };
+  const H = 240;
+  const pad = { top: 18, right: 58, bottom: 30, left: 42 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -202,21 +202,28 @@ function renderChart(points) {
   const maxLat = Math.max(...points.map((p) => Number(p.p95_latency_ms || 0)), 1);
 
   const step = plotW / Math.max(points.length, 1);
-  const barW = Math.min(28, Math.max(6, step * 0.36));
+  const barW = Math.min(30, Math.max(7, step * 0.36));
 
-  let html = "";
+  let html = `
+    <defs>
+      <linearGradient id="latArea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+  `;
 
-  // Horizontal gridlines & Y labels
-  const ticks = 4;
+  // Horizontal gridlines & unique Y labels (avoids duplicate 0/1 ticks on low counts)
+  const ticks = Math.min(4, maxReq);
   for (let i = 0; i <= ticks; i++) {
-    const ratio = i / ticks;
+    const ratio = ticks === 0 ? 0 : i / ticks;
     const y = pad.top + plotH - ratio * plotH;
     const reqVal = Math.round(maxReq * ratio);
-    html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${i === 0 ? "#27272a" : "#1c1c20"}" />`;
-    html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#71717a" font-size="11" font-family="JetBrains Mono, monospace">${reqVal}</text>`;
+    html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${i === 0 ? "rgba(148,163,184,0.22)" : "rgba(148,163,184,0.10)"}" stroke-dasharray="${i === 0 ? "0" : "3 4"}" />`;
+    html += `<text x="${pad.left - 9}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">${reqVal}</text>`;
     if (state.showLatency) {
       const latVal = Math.round(maxLat * ratio);
-      html += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="#38bdf8" opacity="0.8" font-size="10" font-family="JetBrains Mono, monospace">${latVal}ms</text>`;
+      html += `<text x="${W - pad.right + 9}" y="${y + 4}" text-anchor="start" fill="#38bdf8" opacity="0.9" font-size="10.5" font-family="JetBrains Mono, monospace">${latVal}ms</text>`;
     }
   }
 
@@ -240,28 +247,31 @@ function renderChart(points) {
     const okY = errY - okH;
 
     if (ok > 0) {
-      html += `<rect x="${x}" y="${okY}" width="${barW}" height="${Math.max(2, okH)}" rx="3" fill="#10b981" />`;
+      html += `<rect x="${x}" y="${okY}" width="${barW}" height="${Math.max(2, okH)}" rx="4" fill="#10b981" />`;
     }
     if (err > 0) {
-      html += `<rect x="${x}" y="${errY}" width="${barW}" height="${Math.max(3, errH)}" rx="3" fill="#ef4444" />`;
+      html += `<rect x="${x}" y="${errY}" width="${barW}" height="${Math.max(3, errH)}" rx="4" fill="#f43f5e" />`;
     }
 
     const latY = pad.top + plotH - (lat / maxLat) * plotH;
     latCoords.push({ x: cx, y: latY });
 
     if (idx % labelEvery === 0 || idx === points.length - 1) {
-      html += `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#71717a" font-size="11" font-family="JetBrains Mono, monospace">${shortTime(p.bucket_start)}</text>`;
+      html += `<text x="${cx}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">${shortTime(p.bucket_start)}</text>`;
     }
   });
 
-  // P95 Latency line overlay
+  // P95 Latency subtle area + line overlay
   if (state.showLatency && latCoords.length > 0) {
     if (latCoords.length > 1) {
+      const baseY = (pad.top + plotH).toFixed(1);
       const poly = latCoords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-      html += `<polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />`;
+      const area = `${latCoords[0].x.toFixed(1)},${baseY} ${poly} ${latCoords[latCoords.length - 1].x.toFixed(1)},${baseY}`;
+      html += `<polygon points="${area}" fill="url(#latArea)" />`;
+      html += `<polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />`;
     }
     latCoords.forEach((c) => {
-      html += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="#09090b" stroke="#38bdf8" stroke-width="1.75" />`;
+      html += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#171b24" stroke="#38bdf8" stroke-width="2" />`;
     });
   }
 
@@ -287,7 +297,7 @@ function showTooltip(evt, idx) {
   tooltip.innerHTML = `
     <div class="tt-time mono">${fullTime(p.bucket_start)}</div>
     <div class="tt-row"><span>Requests</span><strong class="mono">${p.requests}</strong></div>
-    <div class="tt-row"><span>Errors</span><strong class="mono" style="color:${p.errors ? "#ef4444" : "#10b981"}">${p.errors}</strong></div>
+    <div class="tt-row"><span>Errors</span><strong class="mono" style="color:${p.errors ? "#f43f5e" : "#10b981"}">${p.errors}</strong></div>
     <div class="tt-row"><span>Avg Latency</span><strong class="mono">${latency(p.avg_latency_ms)}</strong></div>
     <div class="tt-row"><span>P95 Latency</span><strong class="mono" style="color:#38bdf8">${latency(p.p95_latency_ms)}</strong></div>
   `;
