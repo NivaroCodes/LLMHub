@@ -714,7 +714,7 @@ class LLMService:
                 try:
                     if chat_method is not None and inspect.iscoroutinefunction(chat_method):
                         kwargs: dict[str, Any] = {}
-                        if provider_name == "ollama":
+                        if provider_name in {"ollama", "gemini"}:
                             kwargs["timeout_s"] = timeout_s
                         try:
                             response = await self.call_with_timeout(chat_method, timeout_ms, canonical, model=model, **kwargs)
