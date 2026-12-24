@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme-preview.svg" width="1000" alt="LLMHub Preview" />
+  <img src="assets/hero-banner.svg" width="1000" alt="LLMHub Preview" />
 </p>
 
 <h1 align="center">LLMHub</h1>
